@@ -458,6 +458,10 @@ test(BROWSER+": hotel room QR, guest cart, department status and hotel isolation
   assert.equal(approved.events.length,2);
   assert.equal(approved.amount.toString(),"13");
   assert.equal(approved.approvedBy,"HOTEL_MANAGER");
+   const currentBill=admin.locator('[data-current-room="101"]');
+   assert.match(await currentBill.locator("[data-stay-approved]").innerText(),/13\.00 ₼/);
+   assert.match(await currentBill.locator("[data-stay-total]").innerText(),/13\.00 ₼/);
+   assert.match(await currentBill.locator("[data-stay-pending]").innerText(),/\(1 qeyd\)/);
   assert.equal(await db.hotelRoomCharge.count({where:{hotelId:b.id}}),0);
   // Browser APIRequestContext may not carry the same HttpOnly session cookie;
   // validate the report from the authenticated in-page fetch instead.
@@ -657,6 +661,12 @@ test(BROWSER+": hotel room QR, guest cart, department status and hotel isolation
    await new Promise(done=>setTimeout(done,200));
   }
   assert.equal(current?.status,"OCCUPIED");
+  await admin.goto(BASE+"/hotel-admin/billing");
+  const newBill=admin.locator('[data-current-room="101"]');
+  await newBill.waitFor({timeout:20000});
+  assert.match(await newBill.locator("[data-stay-approved]").innerText(),/0\.00 ₼/);
+  assert.match(await newBill.locator("[data-stay-total]").innerText(),/0\.00 ₼/);
+  assert.ok(await admin.locator('[data-other-room="101"]').count()>0);
   const secondQr=hotelRoomToken(process.env.ADMIN_SESSION_SECRET,a.id,room.id,current.qrNonce);
   await guest.goto(BASE+"/hotel/"+a.slug+"/room/101?t="+secondQr);
   await guest.getByRole("heading",{name:"CI Airport Pickup"}).waitFor({timeout:20000});
@@ -689,6 +699,12 @@ test(BROWSER+": hotel room QR, guest cart, department status and hotel isolation
   });
   assert.equal(chargeCount,2);
   assert.equal(await db.hotelOrder.count({where:{hotelId:b.id,requestId:secondRequest.id}}),0);
+  await admin.goto(BASE+"/hotel-admin/billing");
+  const secondBill=admin.locator('[data-current-room="101"]');
+  await secondBill.waitFor({timeout:20000});
+  assert.match(await secondBill.locator("[data-stay-approved]").innerText(),/0\.00 ₼/);
+  assert.match(await secondBill.locator("[data-stay-total]").innerText(),/58\.00 ₼/);
+  assert.match(await secondBill.locator("[data-stay-pending]").innerText(),/58\.00 ₼/);
 
   await admin.goto(BASE+"/hotel-admin/panel/transfer");
   await admin.getByText("CI Airport Pickup").waitFor({timeout:20000});
