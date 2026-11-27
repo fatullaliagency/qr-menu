@@ -45,7 +45,11 @@ export default function HotelOrderWatcher({department,renderedAt}:{department:Ho
     }
     started.current=true;
     const previous=snapshot.current;
-    const shouldRefresh=previous ? previous.scope!==json.scope||previous.newCount!==json.newCount||previous.lastChangedAt!==json.lastChangedAt||previous.revision!==json.revision : Boolean(json.latestMutationAt&&Date.parse(json.latestMutationAt)>=renderedAt);
+    // Server actions already render a fresh snapshot. Do not issue a redundant
+    // refresh for a mutation that predates the current server-rendered content.
+    const newerThanPage=Boolean(json.latestMutationAt&&Date.parse(json.latestMutationAt)>=renderedAt);
+    const changed=!previous||previous.scope!==json.scope||previous.revision!==json.revision||previous.newCount!==json.newCount;
+    const shouldRefresh=newerThanPage&&changed;
     snapshot.current={scope:json.scope,newCount:json.newCount,lastChangedAt:json.lastChangedAt,revision:json.revision,latestMutationAt:json.latestMutationAt};
     setCount(json.newCount);
     setMessage(old=>old==="Bildiriş yenilənməsi müvəqqəti mümkün deyil."?"":old);
