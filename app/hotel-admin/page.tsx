@@ -1,3 +1,4 @@
+import HotelOrderWatcher from "./HotelOrderWatcher";
 import {Suspense} from "react";
 import Link from "next/link";
 import {getHotelSession,getHotelSecret} from "@/app/lib/hotel-auth";
@@ -51,6 +52,7 @@ async function Panel({searchParams}:Props){
     </div>
     <form action={logoutHotel}><button className="rounded-lg bg-zinc-900 px-4 py-2 text-white">Çıxış</button></form>
    </header>
+   <HotelOrderWatcher department="ALL"/>
    <nav className="grid gap-3 sm:grid-cols-3">
     {HOTEL_DEPARTMENTS.map(d=><Link key={d}
       href={"/hotel-admin/panel/"+d.toLowerCase()}
