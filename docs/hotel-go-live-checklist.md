@@ -22,12 +22,17 @@ Bu sənəd texniki test nəticələrini **real otel mühitində qəbul** əvəzi
 - [ ] İki otelin eyni nömrəli otaqları, sifarişləri və əməkdaşları bir-birinə görünməsin.
 - [ ] Aşağı internet sürəti, internet kəsilməsi, təkrar klik, yanlış token və bərpa ssenariləri keçsin.
 
-## Hesablaşma və hüquqi təsdiq
+## Hesablaşma — Room Charge (27 noyabr 2026, məhsul sahibi qərarı)
+
+Müştəri QR vasitəsilə sifariş verir; məbləğ otelin administrator panelində otağın qalma dövrü üzrə hesabına yazılır. Resepsionist checkout zamanı yekun xərcləri müştəriyə bildirir. Pul otelin mövcud resepsiya sistemi ilə alınır; QR Hotel pul qəbul etmir. Onlayn kart ödənişi, bank provayderi və PMS inteqrasiyası bu buraxılışın məcburi tələbi deyil. `APPROVED` daxili təsdiqdir, faktiki ödəniş statusu deyil.
+
+- [ ] Real operator otaq üzrə xidmət məbləğlərini və yekun hesabı checkout-dan əvvəl paneldə təsdiqləyir; ləğv edilmiş xidmətlər və digər qalma dövrlərinin məbləğləri cari yekuna qarışmır.
+- [ ] Qonaq sifariş axınında onlayn kart ödənişi tələb olunmur; resepsiyada hesablaşma barədə aydın məlumat verilir.
 - [ ] Otaq hesabı `PENDING → APPROVED` yalnız daxili təsdiqdir; pul alınması və ya PMS postings hesablanmır.
 - [ ] Mövcud otel sifarişləri varsa, ledger və `stayKey=legacy` qeydləri üçün ayrıca uzlaşdırma/backfill planı hazırlanıb.
 - [x] Menecerin yalnız öz otelinə aid otaq hesablarını UTC tarix intervalı ilə CSV kimi çıxarması və formula injection qorunması kodlaşdırılıb.
-- [ ] Real PMS provayderi, API sənədi, müqavilə və təhlükəsiz təsdiq olmadan PMS bağlantısı edilməyib.
-- [ ] Onlayn kart ödənişi provayder təsdiqi və webhook mühafizəsi olmadan aktiv edilməyib.
+- [x] Əhatə dairəsi qərarı: PMS inteqrasiyası bu buraxılış üçün tələb olunmur; ayrıca gələcək tələb olmadan aktiv edilmir.
+- [x] Əhatə dairəsi qərarı: onlayn kart ödənişi və bank inteqrasiyası bu buraxılış üçün tələb olunmur; aktiv edilmir.
 
 ## İstifadəyə buraxılış qərarı
 - [x] Otel/restaurant CI, PostgreSQL izolasiya, Chromium/WebKit E2E, TypeScript və Next.js build uğurlu yoxlamalardan keçib.
