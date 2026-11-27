@@ -3,8 +3,8 @@ import {useEffect,useRef,useState} from "react";
 import {useRouter} from "next/navigation";
 import type {HotelDepartmentName} from "@/app/lib/hotel-validation";
 type Latest={id:string;createdAt:string};
-type Snapshot={scope:string;newCount:number;lastChangedAt:string|null;revision:string};
-export default function HotelOrderWatcher({department}:{department:HotelDepartmentName|"ALL"}){
+type Snapshot={scope:string;newCount:number;lastChangedAt:string|null;revision:string;latestMutationAt:string|null};
+export default function HotelOrderWatcher({department,renderedAt}:{department:HotelDepartmentName|"ALL";renderedAt:number}){
  const router=useRouter();
  const [count,setCount]=useState<number|null>(null);
  const [alertEnabled,setAlertEnabled]=useState(false);
@@ -15,11 +15,13 @@ export default function HotelOrderWatcher({department}:{department:HotelDepartme
  useEffect(()=>{
   let stopped=false;
   let inFlight=false;
-  const poll=async(force=false)=>{
+  const pathname=window.location.pathname;
+  const controller=new AbortController();
+  const poll=async()=>{
    if(inFlight||stopped||document.visibilityState==="hidden")return;
    inFlight=true;
    try{
-    const r=await fetch("/hotel-admin/notifications?department="+department,{cache:"no-store",credentials:"same-origin"});
+    const r=await fetch("/hotel-admin/notifications?department="+department,{cache:"no-store",credentials:"same-origin",signal:controller.signal});
     if(stopped)return;
     if(r.status===401||r.status===403){
       setCount(null);setMessage("Giriş icazəsi başa çatıb.");
@@ -43,8 +45,8 @@ export default function HotelOrderWatcher({department}:{department:HotelDepartme
     }
     started.current=true;
     const previous=snapshot.current;
-    const shouldRefresh=force||!previous||previous.scope!==json.scope||previous.newCount!==json.newCount||previous.lastChangedAt!==json.lastChangedAt||previous.revision!==json.revision;
-    snapshot.current={scope:json.scope,newCount:json.newCount,lastChangedAt:json.lastChangedAt,revision:json.revision};
+    const shouldRefresh=previous ? previous.scope!==json.scope||previous.newCount!==json.newCount||previous.lastChangedAt!==json.lastChangedAt||previous.revision!==json.revision : Boolean(json.latestMutationAt&&Date.parse(json.latestMutationAt)>=renderedAt);
+    snapshot.current={scope:json.scope,newCount:json.newCount,lastChangedAt:json.lastChangedAt,revision:json.revision,latestMutationAt:json.latestMutationAt};
     setCount(json.newCount);
     setMessage(old=>old==="Bildiriş yenilənməsi müvəqqəti mümkün deyil."?"":old);
     if(isNew){
@@ -60,17 +62,17 @@ export default function HotelOrderWatcher({department}:{department:HotelDepartme
        }catch{}
       }
     }
-    if(shouldRefresh)router.refresh();
+    if(shouldRefresh&&document.visibilityState==="visible"&&window.location.pathname===pathname)router.refresh();
    }catch{if(!stopped)setMessage("Bildiriş yenilənməsi müvəqqəti mümkün deyil.");}
    finally{inFlight=false;}
   };
   void poll();
   const interval=window.setInterval(()=>void poll(),5000);
-  const resume=()=>{if(document.visibilityState==="visible")void poll(true);};
+  const resume=()=>{if(document.visibilityState==="visible")void poll();};
   document.addEventListener("visibilitychange",resume);
   window.addEventListener("online",resume);
-  return ()=>{stopped=true;window.clearInterval(interval);document.removeEventListener("visibilitychange",resume);window.removeEventListener("online",resume);};
- },[department,router]);
+  return ()=>{stopped=true;controller.abort();window.clearInterval(interval);document.removeEventListener("visibilitychange",resume);window.removeEventListener("online",resume);};
+ },[department,router,renderedAt]);
  useEffect(()=>()=>{void audio.current?.close().catch(()=>{});},[]);
  async function toggle(){
    if(enabled.current){enabled.current=false;setAlertEnabled(false);return;}
