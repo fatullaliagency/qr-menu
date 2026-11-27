@@ -21,8 +21,8 @@ async function BillingContent() {
   where:{id:manager.hotelId},select:{name:true}
  });
  if(!hotel)notFound();
- const [charges,totals,rooms,stayTotals]=await db.$transaction([
-  db.hotelRoomCharge.findMany({
+ const [charges,totals,rooms,stayTotals]=await db.$transaction(async tx=>{
+ const charges=await tx.hotelRoomCharge.findMany({
    where:{hotelId:manager.hotelId},
    orderBy:[{createdAt:"desc"},{id:"desc"}],
    take:100,
@@ -31,17 +31,18 @@ async function BillingContent() {
     order:{select:{status:true,department:true}},
     events:{orderBy:{createdAt:"asc"},select:{id:true,toStatus:true,createdAt:true}},
    },
-  }),
-  db.hotelRoomCharge.groupBy({
+  });
+  const totals=await tx.hotelRoomCharge.groupBy({
    by:["status"],where:{hotelId:manager.hotelId},
    _count:{_all:true},_sum:{amount:true},
-  }),
-  db.hotelRoom.findMany({where:{hotelId:manager.hotelId},orderBy:{number:"asc"},select:{id:true,number:true,status:true,qrNonce:true}}),
-  db.hotelRoomCharge.groupBy({
+  });
+  const rooms=await tx.hotelRoom.findMany({where:{hotelId:manager.hotelId},orderBy:{number:"asc"},select:{id:true,number:true,status:true,qrNonce:true}});
+  const stayTotals=await tx.hotelRoomCharge.groupBy({
    by:["roomId","stayKey","status"],where:{hotelId:manager.hotelId},
    _sum:{amount:true},_max:{createdAt:true},_count:{_all:true},
-  }),
- ],{isolationLevel:Prisma.TransactionIsolationLevel.RepeatableRead});
+  });
+  return [charges,totals,rooms,stayTotals] as const;
+ },{isolationLevel:Prisma.TransactionIsolationLevel.RepeatableRead});
  const roomById=new Map(rooms.map(room=>[room.id,room]));
  const stayByRoom=new Map(rooms.map(room=>[room.id,hotelRoomStayKey(manager.hotelId,room.id,room.qrNonce)]));
  type StaySummary={roomId:string;stayKey:string;pending:Prisma.Decimal;approved:Prisma.Decimal;voided:Prisma.Decimal;pendingCount:number;lastAt:number};
