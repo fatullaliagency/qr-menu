@@ -29,6 +29,7 @@ async function DepartmentContent({params}:{
  if(!manager&&!staff)redirect("/hotel-staff");
  if(staff&&!canStaffAccessHotelDepartment(staff.department,department))notFound();
  const hotelId=(manager?.hotelId??staff?.hotelId)!;
+ const renderedAt=Date.now();
  const hotel=await db.hotel.findUnique({where:{id:hotelId},select:{name:true}});
  if(!hotel)notFound();
  const orders=await db.hotelOrder.findMany({
@@ -48,7 +49,7 @@ async function DepartmentContent({params}:{
     <h1 className="mt-2 text-2xl font-bold">{hotel.name} · {hotelDepartmentLabels[department]}</h1>
     <p className="text-sm text-zinc-500">Yalnız bu otelin {hotelDepartmentLabels[department].toLowerCase()} müraciətləri</p>
    </header>
-   <HotelOrderWatcher department={department}/>
+   <HotelOrderWatcher department={department} renderedAt={renderedAt}/>
    {orders.length===0&&<p className="rounded-xl bg-white p-5">Hələ müraciət yoxdur.</p>}
    <div className="grid gap-4 md:grid-cols-2">
    {orders.map(order=><article key={order.id} className="space-y-3 rounded-xl bg-white p-5">
