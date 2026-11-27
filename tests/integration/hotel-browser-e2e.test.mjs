@@ -342,7 +342,29 @@ test(BROWSER+": hotel room QR, guest cart, department status and hotel isolation
      return x.length===2&&x.some(v=>v.quantity===2)&&x.some(v=>v.quantity===1);
     }catch{return false;}
   },null,{timeout:15000});
-  await guest.getByRole("button",{name:"Otaq hesabına sifariş göndər"}).click();
+  // Keep manager, kitchen and reception pages open BEFORE a real guest request.
+  const liveContext=admin.context();
+  const liveKitchen=await liveContext.newPage();
+  const liveBilling=await liveContext.newPage();
+  try{
+   await admin.goto(BASE+"/hotel-admin");
+   await liveKitchen.goto(BASE+"/hotel-admin/panel/kitchen");
+   await liveBilling.goto(BASE+"/hotel-admin/billing");
+   for(const panel of [admin,liveKitchen,liveBilling]){
+    await panel.locator("[data-live-new-count]").filter({hasText:"Yeni müraciətlər: 0"}).waitFor({timeout:20000});
+   }
+   await guest.getByRole("button",{name:"Otaq hesabına sifariş göndər"}).click();
+   await guest.waitForURL(/\/hotel\/[^/]+\/track\//,{timeout:30000});
+   // Bring each page forward (real browsers may suspend background polling).
+   // No page.reload(), navigation or manual refresh is allowed after submission.
+   await admin.bringToFront();
+   await admin.locator("[data-live-new-count]").filter({hasText:"Yeni müraciətlər: 2"}).waitFor({timeout:25000});
+   await admin.locator("nav a").filter({hasText:"Aktiv müraciətlər: 1"}).first().waitFor({timeout:25000});
+   await liveKitchen.bringToFront();
+   await liveKitchen.getByText("CI Hotel Soup",{exact:false}).waitFor({timeout:25000});
+   await liveBilling.bringToFront();
+   await liveBilling.locator("[data-current-room='101'] [data-stay-total]").filter({hasText:"13.00 ₼"}).waitFor({timeout:25000});
+  }finally{await liveKitchen.close();await liveBilling.close();}
   await guest.waitForURL(/\/hotel\/[^/]+\/track\/[0-9a-f-]+\?t=[A-Za-z0-9_-]{43}/,{timeout:30000});
   requestId=decodeURIComponent(guest.url().match(/\/track\/([^?]+)/)?.[1]??"");
   assert.ok(requestId);
@@ -543,6 +565,8 @@ test(BROWSER+": hotel room QR, guest cart, department status and hotel isolation
    const status=await page.evaluate(async()=>{
     const okay=await fetch("/hotel-admin/notifications?department=KITCHEN");
     const forbidden=await fetch("/hotel-admin/notifications?department=HOUSEKEEPING");
+     const all=await fetch("/hotel-admin/notifications?department=ALL");
+     if(all.status!==403)throw new Error("Staff must not access all-hotel notification scope");
     return [okay.status,forbidden.status];
    });
    assert.deepEqual(status,[200,403]);
