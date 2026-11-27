@@ -18,6 +18,7 @@ async function BillingContent() {
  if(!hotelModuleEnabled())notFound();
  const manager=await getHotelSession();
  if(!manager)redirect("/hotel-admin");
+ const renderedAt=Date.now();
  const hotel=await db.hotel.findUnique({
   where:{id:manager.hotelId},select:{name:true}
  });
@@ -80,7 +81,7 @@ async function BillingContent() {
     </form>
     <p className="mt-2 text-xs text-zinc-600">Əsl Excel (.xlsx) faylı yüklənir: Azərbaycan dilində sütunlar, rəngli statuslar, hesab yekunları və ayrıca texniki məlumat vərəqi. Standart son 30 gün, maksimum 31 gün və 5000 qeyd. Bu daxili hesabatdır; PMS-ə avtomatik ötürülmür.</p>
    </header>
-   <HotelOrderWatcher department="ALL"/>
+   <HotelOrderWatcher department="ALL" renderedAt={renderedAt}/>
    <section className="space-y-3 rounded-xl bg-white p-5">
     <h2 className="text-xl font-bold">Resepsiya · Cari otaq hesabları</h2>
     <p className="text-sm text-zinc-600">Hər otağın cari qalma dövrü ayrıca hesablanır. Ləğv edilmiş xidmətlər yekuna daxil edilmir. Gözləyən xidmətlər yekun hesabdan əvvəl təsdiqlənməli və ya ləğv edilməlidir.</p>
