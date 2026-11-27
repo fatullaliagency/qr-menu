@@ -29,6 +29,7 @@ async function Panel({searchParams}:Props){
    </form>
   </main>;
  }
+ const renderedAt=Date.now();
  const hotel=await db.hotel.findUnique({
   where:{id:session.hotelId},
   include:{rooms:{orderBy:{number:"asc"}},services:{orderBy:{createdAt:"desc"}},staff:{orderBy:{createdAt:"desc"}}},
@@ -52,7 +53,7 @@ async function Panel({searchParams}:Props){
     </div>
     <form action={logoutHotel}><button className="rounded-lg bg-zinc-900 px-4 py-2 text-white">Çıxış</button></form>
    </header>
-   <HotelOrderWatcher department="ALL"/>
+   <HotelOrderWatcher department="ALL" renderedAt={renderedAt}/>
    <nav className="grid gap-3 sm:grid-cols-3">
     {HOTEL_DEPARTMENTS.map(d=><Link key={d}
       href={"/hotel-admin/panel/"+d.toLowerCase()}
