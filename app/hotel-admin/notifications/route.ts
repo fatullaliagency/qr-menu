@@ -11,18 +11,22 @@ export async function GET(req:NextRequest){
  const staff=manager?null:await getHotelStaffSession();
  if(!manager&&!staff)return NextResponse.json({error:"Giriş tələb olunur"},{status:401,headers:H});
  const department=req.nextUrl.searchParams.get("department");
- if(!isHotelDepartment(department))return NextResponse.json({error:"Yanlış şöbə"},{status:400,headers:H});
- if(staff&&!canStaffAccessHotelDepartment(staff.department,department))
+ if(department!=="ALL"&&!isHotelDepartment(department))return NextResponse.json({error:"Yanlış şöbə"},{status:400,headers:H});
+ if(staff&&(department==="ALL"||!canStaffAccessHotelDepartment(staff.department,department)))
   return NextResponse.json({error:"Bu şöbəyə icazə yoxdur"},{status:403,headers:H});
  const hotelId=(manager?.hotelId??staff?.hotelId)!;
- const [count,last,lastChanged]=await Promise.all([
-  db.hotelOrder.count({where:{hotelId:hotelId,department,status:"NEW"}}),
-  db.hotelOrder.findFirst({where:{hotelId:hotelId,department},
+ const where=department==="ALL"?{hotelId}:{hotelId,department};
+ const [count,last,lastChanged,chargeEvent,roomEvent]=await Promise.all([
+  db.hotelOrder.count({where:{...where,status:"NEW"}}),
+  db.hotelOrder.findFirst({where,
     orderBy:[{createdAt:"desc"},{id:"desc"}],select:{id:true,createdAt:true}}),
-  db.hotelOrder.findFirst({where:{hotelId,department},
-    orderBy:[{updatedAt:"desc"},{id:"desc"}],select:{updatedAt:true}}),
+  db.hotelOrder.findFirst({where,
+    orderBy:[{updatedAt:"desc"},{id:"desc"}],select:{id:true,updatedAt:true}}),
+  department==="ALL"?db.hotelRoomChargeEvent.findFirst({where:{hotelId},orderBy:[{createdAt:"desc"},{id:"desc"}],select:{id:true,createdAt:true}}):null,
+  department==="ALL"?db.hotelRoomStatusEvent.findFirst({where:{hotelId},orderBy:[{createdAt:"desc"},{id:"desc"}],select:{id:true,createdAt:true}}):null,
  ]);
  return NextResponse.json({scope:hotelId,department,newCount:count,
   latest:last?{id:last.id,createdAt:last.createdAt.toISOString()}:null,
-  lastChangedAt:lastChanged?.updatedAt.toISOString()??null},{headers:H});
+  lastChangedAt:lastChanged?.updatedAt.toISOString()??null,
+  revision:JSON.stringify([lastChanged?.id,lastChanged?.updatedAt,last?.id,chargeEvent?.id,chargeEvent?.createdAt,roomEvent?.id,roomEvent?.createdAt])},{headers:H});
 }
