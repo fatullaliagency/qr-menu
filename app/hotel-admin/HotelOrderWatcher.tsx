@@ -3,8 +3,8 @@ import {useEffect,useRef,useState} from "react";
 import {useRouter} from "next/navigation";
 import type {HotelDepartmentName} from "@/app/lib/hotel-validation";
 type Latest={id:string;createdAt:string};
-type Snapshot={scope:string;newCount:number;lastChangedAt:string|null};
-export default function HotelOrderWatcher({department}:{department:HotelDepartmentName}){
+type Snapshot={scope:string;newCount:number;lastChangedAt:string|null;revision:string};
+export default function HotelOrderWatcher({department}:{department:HotelDepartmentName|"ALL"}){
  const router=useRouter();
  const [count,setCount]=useState<number|null>(null);
  const [alertEnabled,setAlertEnabled]=useState(false);
@@ -15,8 +15,8 @@ export default function HotelOrderWatcher({department}:{department:HotelDepartme
  useEffect(()=>{
   let stopped=false;
   let inFlight=false;
-  const poll=async()=>{
-   if(inFlight||stopped)return;
+  const poll=async(force=false)=>{
+   if(inFlight||stopped||document.visibilityState==="hidden")return;
    inFlight=true;
    try{
     const r=await fetch("/hotel-admin/notifications?department="+department,{cache:"no-store",credentials:"same-origin"});
@@ -25,7 +25,7 @@ export default function HotelOrderWatcher({department}:{department:HotelDepartme
       setCount(null);setMessage("Giriş icazəsi başa çatıb.");
       scope.current=null;baseline.current=null;started.current=false;snapshot.current=null;
       enabled.current=false;setAlertEnabled(false);
-      router.replace("/hotel-staff");
+      router.replace(department==="ALL"?"/hotel-admin":"/hotel-staff");
       return;
     }
     if(!r.ok)throw new Error();
@@ -37,16 +37,16 @@ export default function HotelOrderWatcher({department}:{department:HotelDepartme
     scope.current=json.scope;
     const prev=baseline.current,latest=json.latest;
     const isNew=started.current && latest &&
-     (!prev || new Date(latest.createdAt)>new Date(prev.createdAt));
-    if(!started.current || (latest &&(!prev||new Date(latest.createdAt)>new Date(prev.createdAt)))){
+     (!prev || latest.id!==prev.id);
+    if(!started.current || (latest &&(!prev||latest.id!==prev.id))){
       baseline.current=latest;
     }
     started.current=true;
     const previous=snapshot.current;
-    const shouldRefresh=Boolean(previous&&previous.scope===json.scope&&
-      (previous.newCount!==json.newCount||previous.lastChangedAt!==json.lastChangedAt));
-    snapshot.current={scope:json.scope,newCount:json.newCount,lastChangedAt:json.lastChangedAt};
+    const shouldRefresh=force||!previous||previous.scope!==json.scope||previous.newCount!==json.newCount||previous.lastChangedAt!==json.lastChangedAt||previous.revision!==json.revision;
+    snapshot.current={scope:json.scope,newCount:json.newCount,lastChangedAt:json.lastChangedAt,revision:json.revision};
     setCount(json.newCount);
+    setMessage(old=>old==="Bildiriş yenilənməsi müvəqqəti mümkün deyil."?"":old);
     if(isNew){
       setMessage("Yeni otel müraciəti daxil oldu.");
       if(enabled.current&&audio.current){
@@ -60,13 +60,16 @@ export default function HotelOrderWatcher({department}:{department:HotelDepartme
        }catch{}
       }
     }
-    if(shouldRefresh&&document.visibilityState==="visible")router.refresh();
+    if(shouldRefresh)router.refresh();
    }catch{if(!stopped)setMessage("Bildiriş yenilənməsi müvəqqəti mümkün deyil.");}
    finally{inFlight=false;}
   };
   void poll();
-  const interval=window.setInterval(()=>void poll(),10000);
-  return ()=>{stopped=true;window.clearInterval(interval);};
+  const interval=window.setInterval(()=>void poll(),5000);
+  const resume=()=>{if(document.visibilityState==="visible")void poll(true);};
+  document.addEventListener("visibilitychange",resume);
+  window.addEventListener("online",resume);
+  return ()=>{stopped=true;window.clearInterval(interval);document.removeEventListener("visibilitychange",resume);window.removeEventListener("online",resume);};
  },[department,router]);
  useEffect(()=>()=>{void audio.current?.close().catch(()=>{});},[]);
  async function toggle(){
@@ -77,7 +80,8 @@ export default function HotelOrderWatcher({department}:{department:HotelDepartme
    enabled.current=true;setAlertEnabled(true);
  }
  return <section className="rounded-xl bg-emerald-50 p-4 text-emerald-950">
-   <p className="font-bold">Yeni müraciətlər: {count??"Yoxlanır..."}</p>
+   <p className="font-bold" data-live-new-count>Yeni müraciətlər: {count??"Yoxlanır..."}</p>
+   <p className="text-xs mt-1">Canlı yenilənmə · hər 5 saniyədə yoxlanılır.</p>
    {message&&<p role="status" className="mt-2 text-sm">{message}</p>}
    <button type="button" onClick={toggle} className="mt-3 rounded-lg border border-emerald-700 px-3 py-2 text-sm font-semibold">
     {alertEnabled?"Səsli bildirişi söndür":"Səsli bildirişi aktivləşdir"}
