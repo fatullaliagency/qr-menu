@@ -25,7 +25,9 @@ export async function GET(req:NextRequest){
   department==="ALL"?db.hotelRoomChargeEvent.findFirst({where:{hotelId},orderBy:[{createdAt:"desc"},{id:"desc"}],select:{id:true,createdAt:true}}):null,
   department==="ALL"?db.hotelRoomStatusEvent.findFirst({where:{hotelId},orderBy:[{createdAt:"desc"},{id:"desc"}],select:{id:true,createdAt:true}}):null,
  ]);
+ const latestMutationAt=Math.max(lastChanged?.updatedAt.getTime()??0,chargeEvent?.createdAt.getTime()??0,roomEvent?.createdAt.getTime()??0);
  return NextResponse.json({scope:hotelId,department,newCount:count,
+  latestMutationAt:latestMutationAt?new Date(latestMutationAt).toISOString():null,
   latest:last?{id:last.id,createdAt:last.createdAt.toISOString()}:null,
   lastChangedAt:lastChanged?.updatedAt.toISOString()??null,
   revision:JSON.stringify([lastChanged?.id,lastChanged?.updatedAt,last?.id,chargeEvent?.id,chargeEvent?.createdAt,roomEvent?.id,roomEvent?.createdAt])},{headers:H});
