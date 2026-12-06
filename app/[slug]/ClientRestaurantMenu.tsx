@@ -229,11 +229,11 @@ export default function ClientRestaurantMenu({ restaurant, webOrdersEnabled = fa
       </div>
 
       {/* 3. MENYU BÖLMƏSİ */}
-      <div id="menu-section" className="max-w-5xl mx-auto px-6 py-4 space-y-6">
-        <h2 className="text-center text-2xl font-serif font-bold tracking-widest text-[#e5c158]">— MENYU —</h2>
+      <div id="menu-section" className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-7">
+        <div className="space-y-2 text-center">\n          <p className="text-[11px] font-semibold tracking-[0.28em] text-[#d4af37] uppercase">Dadlı seçimlər bir toxunuş uzaqlıqda</p>\n          <h2 className="text-2xl sm:text-3xl font-serif font-bold tracking-widest text-[#e5c158]">MENYU</h2>\n          <p className="text-sm text-zinc-400">Kateqoriyanı seçin və istədiyiniz təamı səbətə əlavə edin.</p>\n        </div>
 
         {allCategories.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto pb-2">
+          <div className="sticky top-0 z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 flex gap-2 overflow-x-auto border-y border-[#d4af37]/15 bg-[#0b0a09]/95 backdrop-blur-md">
             <button
               onClick={() => setActiveCat("all")}
               className={`px-4 py-1.5 rounded-full text-xs font-bold border ${
@@ -257,21 +257,21 @@ export default function ClientRestaurantMenu({ restaurant, webOrdersEnabled = fa
         )}
 
         {visibleCategories.map((cat: any) => (
-          <div key={cat.id} className="bg-[#12100e] p-6 rounded-3xl border border-[#d4af37]/30 space-y-4">
+          <div key={cat.id} className="bg-[#12100e] p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-[#d4af37]/25 space-y-4">
             <h3 className="text-xl font-serif font-bold text-[#e5c158] border-b border-[#d4af37]/20 pb-2">{cat.name}</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
               {cat.menuItems.map((item: any) => (
-                <div key={item.id} className="border border-[#d4af37]/20 rounded-2xl p-4 flex justify-between items-center gap-3 bg-[#181512]">
+                <div key={item.id} className="border border-[#d4af37]/20 rounded-2xl p-3 sm:p-4 flex justify-between items-center gap-3 bg-[#181512] transition-colors hover:border-[#d4af37]/50 hover:bg-[#201a12]">
                   <div className="flex items-center gap-3">
                     {item.imageUrl && (
-                      <img src={item.imageUrl} alt={item.name} className="w-16 h-16 rounded-xl object-cover border border-[#d4af37]/30 shrink-0" />
+                      <img src={item.imageUrl} alt={item.name} className="w-20 h-20 rounded-xl object-cover border border-[#d4af37]/30 shrink-0" />
                     )}
                     {!item.imageUrl && item.video && (
                       <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-zinc-800 text-2xl">🎬</span>
                     )}
                     <div>
                       <h4 className="font-bold text-white">{item.name}</h4>
-                      {item.description && <p className="text-xs text-zinc-400 mt-0.5">{item.description}</p>}
+                      {item.description && <p className="text-xs leading-relaxed text-zinc-400 mt-1 line-clamp-2">{item.description}</p>}
                       <p className="text-[#e5c158] font-bold mt-1">{Number(item.price).toFixed(2)} ₼</p>
                       {item.video && (
                         <button
