@@ -512,6 +512,7 @@ model CourierAssignment {
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
   courierId String
   courier Courier @relation(fields: [courierId], references: [id], onDelete: Restrict)
+  activeCourierId String? @unique
   restaurantId String
   restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
   status CourierAssignmentStatus @default(ASSIGNED)
