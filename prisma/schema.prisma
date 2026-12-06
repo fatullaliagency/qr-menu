@@ -37,6 +37,9 @@ createdAt DateTime @default(now()) @db.Timestamp(3)
   orders       Order[]
   paymentSettings RestaurantPaymentSettings?
   statusEvents OrderStatusEvent[]
+  couriers Courier[]
+  courierAccess CourierRestaurantAccess[]
+  courierAssignments CourierAssignment[]
 }
 
 
@@ -81,6 +84,27 @@ model AdminLoginAttempt {
 
   @@index([updatedAt])
 }
+enum CourierKind {
+  RESTAURANT
+  PLATFORM
+}
+
+enum CourierAvailability {
+  AVAILABLE
+  BUSY
+  OFFLINE
+  SUSPENDED
+}
+
+enum CourierAssignmentStatus {
+  ASSIGNED
+  ACCEPTED
+  PICKED_UP
+  ON_THE_WAY
+  DELIVERED
+  CANCELLED
+}
+
 enum OrderStatus {
   NEW
   CONFIRMED
@@ -140,6 +164,7 @@ model Order {
 
   items OrderItem[]
   statusEvents OrderStatusEvent[]
+  courierAssignment CourierAssignment?
 
   @@index([restaurantId, createdAt])
   @@index([restaurantId, fulfillmentType, createdAt])
@@ -449,4 +474,69 @@ model HotelRoomChargeEvent {
   createdAt  DateTime              @default(now()) @db.Timestamp(3)
 
   @@index([hotelId, chargeId, createdAt])
+}
+
+
+model Courier {
+  id String @id @default(cuid())
+  name String @db.VarChar(120)
+  phone String @db.VarChar(32)
+  kind CourierKind @default(RESTAURANT)
+  availability CourierAvailability @default(OFFLINE)
+  active Boolean @default(true)
+  ownerRestaurantId String?
+  ownerRestaurant Restaurant? @relation(fields: [ownerRestaurantId], references: [id], onDelete: Cascade)
+  restaurantAccess CourierRestaurantAccess[]
+  assignments CourierAssignment[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([ownerRestaurantId, active, availability])
+  @@index([phone])
+}
+
+model CourierRestaurantAccess {
+  id String @id @default(cuid())
+  courierId String
+  courier Courier @relation(fields: [courierId], references: [id], onDelete: Cascade)
+  restaurantId String
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+  @@unique([courierId, restaurantId])
+  @@index([restaurantId, active])
+}
+
+model CourierAssignment {
+  id String @id @default(cuid())
+  orderId String @unique
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  courierId String
+  courier Courier @relation(fields: [courierId], references: [id], onDelete: Restrict)
+  restaurantId String
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  status CourierAssignmentStatus @default(ASSIGNED)
+  assignedAt DateTime @default(now())
+  acceptedAt DateTime?
+  pickedUpAt DateTime?
+  onTheWayAt DateTime?
+  deliveredAt DateTime?
+  cancelledAt DateTime?
+  assignedBy String? @db.VarChar(150)
+  updatedAt DateTime @updatedAt
+  events CourierAssignmentEvent[]
+  @@index([restaurantId, status, assignedAt])
+  @@index([courierId, status, assignedAt])
+}
+
+model CourierAssignmentEvent {
+  id String @id @default(cuid())
+  assignmentId String
+  assignment CourierAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  fromStatus CourierAssignmentStatus?
+  toStatus CourierAssignmentStatus
+  actorType String @db.VarChar(20)
+  actorId String? @db.VarChar(150)
+  note String? @db.VarChar(500)
+  createdAt DateTime @default(now())
+  @@index([assignmentId, createdAt])
 }
